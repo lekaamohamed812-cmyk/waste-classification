@@ -1,0 +1,24 @@
+{
+  "model": "convnext_tiny",
+  "seed": 42,
+  "device": "cuda",
+  "accuracy": 0.9499,
+  "precision_macro": 0.9456,
+  "recall_macro": 0.9497,
+  "f1_macro": 0.9468,
+  "f1_weighted": 0.9502,
+  "per_class_recall": {
+    "cardboard": 0.95,
+    "glass": 0.934,
+    "metal": 0.967,
+    "paper": 0.978,
+    "plastic": 0.917,
+    "trash": 0.952
+  },
+  "params_total": 27824742,
+  "params_trainable": 15476742,
+  "size_mb": 111.37,
+  "train_time_s": 993.0,
+  "inference_ms_per_image": 4.613,
+  "epochs_run": 25
+}

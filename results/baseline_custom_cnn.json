@@ -1,0 +1,24 @@
+{
+  "model": "baseline_custom_cnn",
+  "seed": 42,
+  "device": "cuda",
+  "accuracy": 0.5277,
+  "precision_macro": 0.539,
+  "recall_macro": 0.5617,
+  "f1_macro": 0.4924,
+  "f1_weighted": 0.5048,
+  "per_class_recall": {
+    "cardboard": 0.833,
+    "glass": 0.158,
+    "metal": 0.246,
+    "paper": 0.629,
+    "plastic": 0.694,
+    "trash": 0.81
+  },
+  "params_total": 390438,
+  "params_trainable": 390438,
+  "size_mb": 1.58,
+  "train_time_s": 276.0,
+  "inference_ms_per_image": 0.847,
+  "epochs_run": 9
+}

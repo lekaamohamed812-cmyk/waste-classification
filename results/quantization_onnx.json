@@ -1,0 +1,46 @@
+[
+  {
+    "Variant": "A. PyTorch FP32 (reference)",
+    "Size (MB)": 111.3668,
+    "CPU latency (ms/img)": 288.6075,
+    "Accuracy": 0.9499,
+    "Macro-F1": 0.9468,
+    "Size reduction (x)": 1.0,
+    "Speed-up (x)": 1.0,
+    "\u0394 Accuracy": 0.0,
+    "\u0394 Macro-F1": 0.0
+  },
+  {
+    "Variant": "B. PyTorch dynamic INT8",
+    "Size (MB)": 33.7456,
+    "CPU latency (ms/img)": 168.8603,
+    "Accuracy": 0.9472,
+    "Macro-F1": 0.9416,
+    "Size reduction (x)": 3.3002,
+    "Speed-up (x)": 1.7091,
+    "\u0394 Accuracy": -0.0026,
+    "\u0394 Macro-F1": -0.0053
+  },
+  {
+    "Variant": "C. ONNX FP32",
+    "Size (MB)": 111.3835,
+    "CPU latency (ms/img)": 212.7911,
+    "Accuracy": 0.9499,
+    "Macro-F1": 0.9468,
+    "Size reduction (x)": 0.9998,
+    "Speed-up (x)": 1.3563,
+    "\u0394 Accuracy": 0.0,
+    "\u0394 Macro-F1": 0.0
+  },
+  {
+    "Variant": "D. ONNX dynamic INT8",
+    "Size (MB)": 33.8217,
+    "CPU latency (ms/img)": 144.9717,
+    "Accuracy": 0.9472,
+    "Macro-F1": 0.9417,
+    "Size reduction (x)": 3.2928,
+    "Speed-up (x)": 1.9908,
+    "\u0394 Accuracy": -0.0026,
+    "\u0394 Macro-F1": -0.0051
+  }
+]

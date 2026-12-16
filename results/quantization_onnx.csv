@@ -1,0 +1,5 @@
+Variant,Size (MB),CPU latency (ms/img),Accuracy,Macro-F1,Size reduction (x),Speed-up (x),Δ Accuracy,Δ Macro-F1
+A. PyTorch FP32 (reference),111.3668,288.6075,0.9499,0.9468,1.0,1.0,0.0,0.0
+B. PyTorch dynamic INT8,33.7456,168.8603,0.9472,0.9416,3.3002,1.7091,-0.0026,-0.0053
+C. ONNX FP32,111.3835,212.7911,0.9499,0.9468,0.9998,1.3563,0.0,0.0
+D. ONNX dynamic INT8,33.8217,144.9717,0.9472,0.9417,3.2928,1.9908,-0.0026,-0.0051
