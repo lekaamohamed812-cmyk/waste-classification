@@ -1,0 +1,18 @@
+{
+  "classes": [
+    "cardboard",
+    "glass",
+    "metal",
+    "paper",
+    "plastic",
+    "trash"
+  ],
+  "weights": {
+    "cardboard": 1.0437352245862883,
+    "glass": 0.840952380952381,
+    "metal": 1.029137529137529,
+    "paper": 0.7075320512820513,
+    "plastic": 0.8759920634920635,
+    "trash": 3.0659722222222223
+  }
+}
