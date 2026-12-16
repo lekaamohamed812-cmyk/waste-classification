@@ -1,0 +1,27 @@
+# Core
+torch
+torchvision
+numpy
+pandas
+matplotlib
+seaborn
+scikit-learn
+pillow
+opencv-python
+jupyterlab
+
+# Explainability (Grad-CAM)
+grad-cam
+
+# Bonus: quantization / ONNX export (remove if not used)
+onnx
+onnxruntime
+
+# Bonus: FastAPI backend (remove if not used)
+fastapi
+uvicorn[standard]
+python-multipart
+
+# Bonus: front end (keep only the one you used)
+streamlit
+gradio
