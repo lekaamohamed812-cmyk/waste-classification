@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waste Classifier</title>
+<style>
+  :root{
+    --bg:#f5f7f4; --card:#ffffff; --ink:#1c2b22; --muted:#66756b; --line:#dfe6e0;
+    --accent:#1f7a4d; --accent-ink:#ffffff; --bar:#cfe3d6; --warn:#b4541a;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#111814; --card:#18211b; --ink:#e6efe9; --muted:#93a399; --line:#2a362e;
+           --accent:#4cc38a; --accent-ink:#0c1a12; --bar:#27382d; --warn:#e8935a; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{max-width:980px;margin:0 auto;padding:28px 16px 8px}
+  h1{margin:0;font-size:1.6rem;letter-spacing:-.01em}
+  header p{margin:4px 0 0;color:var(--muted)}
+  main{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:1.2fr 1fr}
+  @media (max-width:760px){ main{grid-template-columns:1fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tab{flex:1;padding:10px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;font:inherit;cursor:pointer}
+  .tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .stage{position:relative;aspect-ratio:4/3;background:#0000000d;border-radius:10px;overflow:hidden;display:grid;place-items:center;border:1px dashed var(--line)}
+  .stage img,.stage video{width:100%;height:100%;object-fit:contain;display:block}
+  .stage .hint{color:var(--muted);text-align:center;padding:16px}
+  .badge{position:absolute;left:10px;bottom:10px;background:#000000b3;color:#fff;border-radius:8px;padding:6px 10px;font-weight:600}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  button.btn{padding:10px 16px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:600;cursor:pointer}
+  button.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+  button.btn:disabled{opacity:.5;cursor:not-allowed}
+  select,input[type=number],input[type=text]{padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+  .result .label{font-size:2rem;font-weight:700;text-transform:capitalize;line-height:1.1}
+  .result .conf{color:var(--muted);margin-top:2px}
+  .bins{margin-top:14px;display:grid;gap:8px}
+  .bin{display:grid;grid-template-columns:84px 1fr 52px;gap:8px;align-items:center;font-size:.92rem}
+  .bin .track{height:10px;background:var(--bar);border-radius:99px;overflow:hidden}
+  .bin .fill{height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .25s}
+  .bin.top .name{font-weight:700}
+  .bin .pct{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+  .stats{display:flex;gap:16px;color:var(--muted);font-size:.85rem;margin-top:12px;flex-wrap:wrap}
+  .status{margin-top:10px;font-size:.9rem;color:var(--muted)}
+  .status.err{color:var(--warn)}
+  details{margin-top:12px;color:var(--muted);font-size:.9rem}
+  details label{display:block;margin:8px 0 4px}
+  .tip{font-size:.85rem;color:var(--muted);margin-top:8px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>Waste &amp; Recycling Classifier</h1>
+  <p>Upload a photo or point your webcam at an item. Classes: cardboard, glass, metal, paper, plastic, trash.</p>
+</header>
+
+<main>
+  <section class="card">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-upload" aria-selected="true">Upload image</button>
+      <button class="tab" role="tab" id="tab-cam" aria-selected="false">Live webcam</button>
+    </div>
+
+    <!-- Upload mode -->
+    <div id="pane-upload">
+      <div class="stage" id="dropzone">
+        <img id="preview" alt="Selected image" hidden>
+        <div class="hint" id="dropHint">Drop an image here, or choose a file</div>
+      </div>
+      <div class="row">
+        <input type="file" id="file" accept="image/*" hidden>
+        <button class="btn" id="chooseBtn">Choose image</button>
+        <button class="btn ghost" id="classifyBtn" disabled>Classify</button>
+      </div>
+    </div>
+
+    <!-- Webcam mode -->
+    <div id="pane-cam" hidden>
+      <div class="stage">
+        <video id="video" autoplay playsinline muted hidden></video>
+        <div class="hint" id="camHint">Press Start to open the camera</div>
+        <div class="badge" id="camBadge" hidden>-</div>
+      </div>
+      <div class="row">
+        <button class="btn" id="startBtn">Start camera</button>
+        <button class="btn ghost" id="stopBtn" disabled>Stop</button>
+        <select id="deviceSel" title="Camera" hidden></select>
+      </div>
+      <div class="row">
+        <label>Every <input type="number" id="interval" value="500" min="100" step="100" style="width:84px"> ms</label>
+        <label>Smoothing <input type="number" id="smooth" value="5" min="1" max="15" style="width:64px"> frames</label>
+      </div>
+      <p class="tip">Hold the item in the center on a plain background, like the training photos. Frames are sent one at a time, so the camera never floods the server.</p>
+    </div>
+    <canvas id="grab" hidden></canvas>
+
+    <div class="status" id="status" role="status"></div>
+
+    <details>
+      <summary>API settings</summary>
+      <label for="apiUrl">API base URL</label>
+      <input type="text" id="apiUrl" style="width:100%">
+    </details>
+  </section>
+
+  <aside class="card result" aria-live="polite">
+    <label for="modelSel" style="display:block;color:var(--muted);font-size:.85rem;margin-bottom:4px">Model</label>
+    <select id="modelSel" style="width:100%;margin-bottom:14px"><option value="convnext_tiny">convnext_tiny</option></select>
+    <div class="label" id="label">No prediction yet</div>
+    <div class="conf" id="conf">Waiting for an image</div>
+    <div class="bins" id="bins"></div>
+    <div class="stats">
+      <span>Model time: <b id="inf">-</b></span>
+      <span>Round trip: <b id="lat">-</b></span>
+      <span>Rate: <b id="fps">-</b></span>
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  const CLASSES = ["cardboard","glass","metal","paper","plastic","trash"];
+  const $ = id => document.getElementById(id);
+
+  // ---- API config: same origin when served by FastAPI, else local default ----
+  const savedUrl = (() => { try { return localStorage.getItem("apiBase"); } catch { return null; } })();
+  $("apiUrl").value = savedUrl || (location.protocol.startsWith("http") ? location.origin : "http://127.0.0.1:8000");
+  const base = () => $("apiUrl").value.replace(/\/+$/, "");
+  $("apiUrl").addEventListener("change", () => { try { localStorage.setItem("apiBase", $("apiUrl").value); } catch {} loadModels(); });
+
+  async function loadModels(){
+    try {
+      const list = await (await fetch(base() + "/models")).json();
+      const sel = $("modelSel"), prev = sel.value;
+      sel.innerHTML = list.map(m => `<option value="${m.name}" ${m.loaded ? "" : "disabled"}>${m.name}${m.loaded ? "" : " (not loaded)"}</option>`).join("");
+      const ok = list.filter(m => m.loaded).map(m => m.name);
+      sel.value = ok.includes(prev) ? prev : (ok.includes("convnext_tiny") ? "convnext_tiny" : ok[0]);
+      if (!ok.length) setStatus("API is up but no model is loaded. Check /health.", true); else setStatus("");
+    } catch(e){ setStatus("Cannot reach the API at " + base() + ". Is uvicorn running?", true); }
+  }
+  loadModels();
+
+  // ---- bars ----
+  const binsEl = $("bins");
+  CLASSES.forEach(c => {
+    binsEl.insertAdjacentHTML("beforeend",
+      `<div class="bin" data-c="${c}"><span class="name">${c}</span><div class="track"><div class="fill"></div></div><span class="pct">0%</span></div>`);
+  });
+
+  function setStatus(msg, err=false){ const s=$("status"); s.textContent=msg||""; s.classList.toggle("err", !!err); }
+
+  // API response: {model, predictions:[{label, confidence} x3], inference_ms}
+  function normalize(data){
+    const probs = {}; CLASSES.forEach(c => probs[c] = 0);
+    data.predictions.forEach(p => { probs[p.label] = p.confidence; });
+    const top = data.predictions[0];
+    return { label: top.label, conf: top.confidence, probs, inferenceMs: data.inference_ms };
+  }
+
+  function render({label, conf, probs}){
+    $("label").textContent = label ?? "Unknown";
+    $("conf").textContent = conf != null ? `Confidence ${(conf*100).toFixed(1)}%` : "";
+    document.querySelectorAll(".bin").forEach(b => {
+      const c=b.dataset.c;
+      const p = probs && probs[c] != null ? probs[c] : (c===label && conf!=null ? conf : 0);
+      b.querySelector(".fill").style.width = (p*100).toFixed(1)+"%";
+      b.querySelector(".pct").textContent = Math.round(p*100)+"%";
+      b.classList.toggle("top", c===label);
+    });
+  }
+
+  async function predict(blob){
+    const fd = new FormData();
+    fd.append("file", blob, blob.name || "frame.jpg");
+    const t0 = performance.now();
+    const res = await fetch(`${base()}/predict?model=${encodeURIComponent($("modelSel").value)}`, { method:"POST", body: fd });
+    if (!res.ok) {
+      let detail = `Server returned ${res.status}`;
+      try { const j = await res.json(); if (j.detail) detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch {}
+      throw new Error(detail);
+    }
+    const out = normalize(await res.json());
+    $("lat").textContent = Math.round(performance.now()-t0) + " ms";
+    $("inf").textContent = out.inferenceMs.toFixed(0) + " ms";
+    return out;
+  }
+
+  // ---- tabs ----
+  function showTab(name){
+    const cam = name==="cam";
+    $("pane-upload").hidden = cam; $("pane-cam").hidden = !cam;
+    $("tab-upload").setAttribute("aria-selected", String(!cam));
+    $("tab-cam").setAttribute("aria-selected", String(cam));
+    if (!cam) stopCam();
+    setStatus("");
+  }
+  $("tab-upload").onclick = () => showTab("upload");
+  $("tab-cam").onclick = () => showTab("cam");
+
+  // ---- upload mode ----
+  let currentFile = null;
+  function setFile(f){
+    if (!f || !f.type.startsWith("image/")) { setStatus("Please choose an image file.", true); return; }
+    currentFile = f;
+    const url = URL.createObjectURL(f);
+    $("preview").src = url; $("preview").hidden = false; $("dropHint").hidden = true;
+    $("classifyBtn").disabled = false; setStatus("");
+    classifyUpload();
+  }
+  async function classifyUpload(){
+    if (!currentFile) return;
+    $("classifyBtn").disabled = true; setStatus("Classifying...");
+    try { render(await predict(currentFile)); setStatus(""); }
+    catch(e){ setStatus(e.message, true); }
+    finally { $("classifyBtn").disabled = false; }
+  }
+  $("chooseBtn").onclick = () => $("file").click();
+  $("file").onchange = e => setFile(e.target.files[0]);
+  $("classifyBtn").onclick = classifyUpload;
+  const dz = $("dropzone");
+  ["dragenter","dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.style.borderColor="var(--accent)"; }));
+  ["dragleave","drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.style.borderColor=""; }));
+  dz.addEventListener("drop", e => setFile(e.dataTransfer.files[0]));
+
+  // ---- webcam mode ----
+  let stream = null, timer = null, inFlight = false, history = [], lastTick = 0;
+  const video = $("video"), grab = $("grab");
+
+  async function listDevices(){
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind==="videoinput");
+    const sel = $("deviceSel");
+    if (devs.length > 1) {
+      sel.innerHTML = devs.map((d,i)=>`<option value="${d.deviceId}">${d.label || "Camera "+(i+1)}</option>`).join("");
+      sel.hidden = false;
+    }
+  }
+
+  async function startCam(deviceId){
+    if (!navigator.mediaDevices?.getUserMedia) { setStatus("This browser cannot access the camera (needs https or localhost).", true); return; }
+    stopCam(true);
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { deviceId: deviceId ? {exact: deviceId} : undefined, width:{ideal:640}, height:{ideal:480}, facingMode: deviceId ? undefined : "environment" },
+        audio: false
+      });
+    } catch(e){
+      setStatus(e.name==="NotAllowedError" ? "Camera permission was denied. Allow it in the browser address bar." : `Camera error: ${e.message}`, true);
+      return;
+    }
+    video.srcObject = stream; video.hidden = false; $("camHint").hidden = true; $("camBadge").hidden = false;
+    $("startBtn").disabled = true; $("stopBtn").disabled = false;
+    await listDevices();
+    history = []; setStatus("");
+    schedule();
+  }
+
+  function stopCam(keepUi){
+    clearTimeout(timer); timer = null;
+    if (stream) { stream.getTracks().forEach(t=>t.stop()); stream = null; }
+    video.srcObject = null;
+    if (!keepUi) {
+      video.hidden = true; $("camHint").hidden = false; $("camBadge").hidden = true;
+      $("startBtn").disabled = false; $("stopBtn").disabled = true; $("fps").textContent = "-";
+    }
+  }
+
+  function schedule(){
+    if (!stream) return;
+    const ms = Math.max(100, +$("interval").value || 500);
+    timer = setTimeout(tick, ms);
+  }
+
+  async function tick(){
+    if (!stream) return;
+    if (inFlight || video.readyState < 2) { schedule(); return; }
+    inFlight = true;
+    try {
+      grab.width = video.videoWidth; grab.height = video.videoHeight;
+      grab.getContext("2d").drawImage(video, 0, 0);
+      const blob = await new Promise(r => grab.toBlob(r, "image/jpeg", 0.85));
+      const out = await predict(blob);
+      // smoothing: average probabilities over the last N frames to stop flicker
+      const n = Math.max(1, +$("smooth").value || 1);
+      const vec = {}; CLASSES.forEach(c => vec[c] = out.probs ? (out.probs[c] ?? 0) : (c===out.label ? out.conf : 0));
+      history.push(vec); while (history.length > n) history.shift();
+      const avg = {}; CLASSES.forEach(c => avg[c] = history.reduce((s,h)=>s+h[c],0)/history.length);
+      const label = CLASSES.reduce((a,b)=>avg[a]>avg[b]?a:b);
+      render({label, conf: avg[label], probs: avg});
+      $("camBadge").textContent = `${label} ${Math.round(avg[label]*100)}%`;
+      const now = performance.now();
+      if (lastTick) $("fps").textContent = (1000/(now-lastTick)).toFixed(1) + " fps";
+      lastTick = now; setStatus("");
+    } catch(e){
+      setStatus(e.message, true);
+    } finally { inFlight = false; schedule(); }
+  }
+
+  $("modelSel").onchange = () => { history = []; };
+  $("startBtn").onclick = () => startCam();
+  $("stopBtn").onclick = () => stopCam();
+  $("deviceSel").onchange = e => startCam(e.target.value);
+  window.addEventListener("pagehide", () => stopCam(true));
+})();
+</script>
+</body>
+</html>
